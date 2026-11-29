@@ -23,7 +23,7 @@ pull_request_rules:
 - name: automatic merge for spec updates
   conditions:
   - author=github-actions[bot]
-  - title~=^(Update YNAB API spec|Generate YNAB SDK with openapi generator)
+  - title~=^Update YNAB API spec
   actions:
     merge:
       method: squash
