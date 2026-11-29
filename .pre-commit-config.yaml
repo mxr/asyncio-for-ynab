@@ -43,6 +43,29 @@ repos:
     - types-python-dateutil
     - types-setuptools
     - typing-extensions>=4.7.1
+- repo: https://github.com/mxr/openapi-generator-pre-commit
+  rev: 6ae8b1896dc7218e16e8843044a3efa622d64f2a
+  hooks:
+  - id: openapi-generator
+    name: openapi-generator validate
+    args: [validate, -i, config/spec.yaml]
+    always_run: true
+  - id: openapi-generator
+    name: openapi-generator generate
+    args:
+    - generate
+    - -i
+    - config/spec.yaml
+    - -g
+    - python
+    - -c
+    - config/openapi.yaml
+    - -t
+    - templates/python
+    - -o
+    - .
+    - --minimal-update
+    always_run: true
 - repo: https://github.com/mxr/pyright-pre-commit
   rev: 917816f768b32cc3aabd877e48b9001e7bf1b35c  # frozen: v1.1.414
   hooks:
