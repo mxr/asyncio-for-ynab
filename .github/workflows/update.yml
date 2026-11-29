@@ -70,28 +70,9 @@ jobs:
         trap - EXIT
         echo "SPEC_VERSION=$version" >> "$GITHUB_ENV"
 
-    - name: Generate async YNAB SDK
-      uses: $/.github/actions/generate-sdk
-
-    - name: Check for changes
-      run: |
-        if [ -z "$(git status --porcelain)" ]; then
-          echo "Generated SDK is already current."
-          echo "CHANGED=false" >> "$GITHUB_ENV"
-        else
-          echo "CHANGED=true" >> "$GITHUB_ENV"
-        fi
-
     - name: Determine title
-      if: env.CHANGED == 'true'
+      if: env.SPEC_CHANGED == 'true'
       run: |
-        generator_version="$(cat .openapi-generator/VERSION)"
-
-        if [ "$SPEC_CHANGED" != 'true' ]; then
-          echo "SPEC_TITLE=Generate YNAB SDK with openapi generator v$generator_version" >> "$GITHUB_ENV"
-          exit 0
-        fi
-
         base_title="Update YNAB API spec to v$SPEC_VERSION"
         pattern="^${base_title}( \(revision [0-9]+\))?"
 
@@ -108,16 +89,13 @@ jobs:
           title="$title (revision $((count + 1)))"
         fi
 
-        if ! git diff --quiet -- .openapi-generator/VERSION; then
-          title="$title and openapi generator to v$generator_version"
-        fi
-
         echo "SPEC_TITLE=$title" >> "$GITHUB_ENV"
       env:
         SPEC_VERSION: ${{ env.SPEC_VERSION }}
 
+    # pre-commit.ci regenerates the SDK on the pull request
     - name: Create pull request
-      if: env.CHANGED == 'true'
+      if: env.SPEC_CHANGED == 'true'
       env:
         GH_TOKEN: ${{ github.token }}
         SPEC_TITLE: ${{ env.SPEC_TITLE }}
@@ -125,11 +103,11 @@ jobs:
         git config user.name 'github-actions[bot]'
         git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
         git switch --force-create update-ynab-spec
-        git add -- .openapi-generator asyncio_for_ynab config docs pyproject.toml test
+        git add -- config
         git commit --message "$SPEC_TITLE"
 
         if [ -n "$(git status --porcelain)" ]; then
-          echo 'unexpected changes outside generated paths:' >&2
+          echo 'unexpected changes outside config:' >&2
           git status --porcelain >&2
           exit 1
         fi

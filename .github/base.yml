@@ -1,5 +1,8 @@
-stack: [python]
+stack: [python, openapi]
 opt:
+  openapi:
+    spec: config/spec.yaml
+    generate-args: [-g, python, -c, config/openapi.yaml, -t, templates/python, -o, ., --minimal-update]
   python:
     min-version: '3.11'
     pyproject-path: templates/python/pyproject.mustache
@@ -17,4 +20,4 @@ opt:
       - name: automatic merge for spec updates
         conditions:
         - author=github-actions[bot]
-        - title~=^(Update YNAB API spec|Generate YNAB SDK with openapi generator)
+        - title~=^Update YNAB API spec
