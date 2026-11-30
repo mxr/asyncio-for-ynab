@@ -30,7 +30,7 @@ repos:
   - id: pretty-format-yaml
     args: [--autofix]
 - repo: https://github.com/mxr/mirrors-ty
-  rev: 97963c93fabcea48446a80b3b6a30041d88e0300  # frozen: v0.0.113
+  rev: cdf02fe6340d4f91986a6134f52688f1af9626a8  # frozen: v0.0.114
   hooks:
   - id: ty
     additional_dependencies:
