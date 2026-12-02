@@ -1236,6 +1236,7 @@ paths:
         still accepted for backwards compatibility but no import is performed
         and the response will always contain an empty list of transaction ids."
       operationId: importTransactions
+      x-scalar-ignore: true
       deprecated: true
       parameters:
         - name: plan_id
