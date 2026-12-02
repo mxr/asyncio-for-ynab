@@ -11,8 +11,7 @@ jobs:
   update:
     runs-on: ubuntu-26.04
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
       with:
@@ -94,10 +93,11 @@ jobs:
         SPEC_VERSION: ${{ env.SPEC_VERSION }}
 
     # pre-commit.ci regenerates the SDK on the pull request
+    # PAT instead of github.token so the PR's workflows run without approval
     - name: Create pull request
       if: env.SPEC_CHANGED == 'true'
       env:
-        GH_TOKEN: ${{ github.token }}
+        GH_TOKEN: ${{ secrets.UPDATE_PAT }}
         SPEC_TITLE: ${{ env.SPEC_TITLE }}
       run: |
         git config user.name 'github-actions[bot]'
