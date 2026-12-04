@@ -275,4 +275,3 @@ docs/UserResponse.md
 docs/UserResponseData.md
 pyproject.toml
 test/__init__.py
-test/test_payee_categorization.py
