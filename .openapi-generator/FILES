@@ -66,6 +66,7 @@ asyncio_for_ynab/models/patch_month_category_wrapper.py
 asyncio_for_ynab/models/patch_payee_wrapper.py
 asyncio_for_ynab/models/patch_transactions_wrapper.py
 asyncio_for_ynab/models/payee.py
+asyncio_for_ynab/models/payee_categorization.py
 asyncio_for_ynab/models/payee_location.py
 asyncio_for_ynab/models/payee_location_response.py
 asyncio_for_ynab/models/payee_location_response_data.py
@@ -194,6 +195,7 @@ docs/PatchMonthCategoryWrapper.md
 docs/PatchPayeeWrapper.md
 docs/PatchTransactionsWrapper.md
 docs/Payee.md
+docs/PayeeCategorization.md
 docs/PayeeLocation.md
 docs/PayeeLocationResponse.md
 docs/PayeeLocationResponseData.md

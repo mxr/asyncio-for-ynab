@@ -5,7 +5,7 @@ info:
     Our API uses a REST based design, leverages the JSON data format, and relies upon HTTPS for transport. We respond with meaningful HTTP response codes and if an error occurs, we include error details in the response body.
 
     Read the [API Documentation](https://api.ynab.com) for more information about the API, including how to obtain an access token and how to use it to make requests.
-  version: 1.92.0
+  version: 1.95.0
 servers:
   - url: https://api.ynab.com/v1
 security:
@@ -760,6 +760,58 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       x-codegen-request-body-name: data
+    delete:
+      tags:
+        - Payees
+      summary: Delete a payee
+      description: Deletes a payee.  Its transactions, scheduled transactions, rename
+        rules and locations move to the replacement payee, or, without one, are left
+        with no payee and its rename rules and locations are deleted.  Transfer
+        payees and the Starting Balance and balance adjustment payees cannot be
+        deleted.
+      operationId: deletePayee
+      parameters:
+        - name: plan_id
+          in: path
+          description: 'The id of the plan. "last-used" can be used to specify the last
+            used plan and "default" can be used if default plan selection is
+            enabled (see: https://api.ynab.com/#oauth-default-plan).'
+          required: true
+          schema:
+            type: string
+        - name: payee_id
+          in: path
+          description: The id of the payee
+          required: true
+          schema:
+            type: string
+        - name: replacement_payee_id
+          in: query
+          description: The id of the payee to move the deleted payee's transactions
+            to.  It cannot be a transfer payee.
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The payee was successfully deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavePayeeResponse"
+        "400":
+          description: The replacement payee is not valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: The payee was not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /plans/{plan_id}/payee_locations:
     get:
       tags:
@@ -2650,6 +2702,9 @@ components:
         - deleted
         - id
         - name
+        - hidden
+        - categorization
+        - default_category_id
       type: object
       properties:
         id:
@@ -2667,6 +2722,30 @@ components:
           type: boolean
           description: Whether or not the payee has been deleted.  Deleted payees will
             only be included in delta requests.
+        hidden:
+          type: boolean
+          description: Whether or not the payee is hidden.  Hidden payees are not
+            suggested when entering transactions.
+        categorization:
+          $ref: "#/components/schemas/PayeeCategorization"
+        default_category_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: The category new transactions for this payee are assigned, or null
+            if they are not auto-categorized.  It can change without the payee
+            being included in a delta request, for example when that category is
+            hidden or deleted.
+    PayeeCategorization:
+      type: string
+      enum:
+        - history
+        - fixed
+        - none
+      description: 'How new transactions for this payee are categorized.  "history"
+        uses the category from the payee''s recent transactions, "fixed" always uses
+        the category chosen for the payee, and "none" leaves them uncategorized.'
     PayeeLocationsResponse:
       required:
         - data
@@ -3188,7 +3267,9 @@ components:
           type: string
           nullable: false
           maxLength: 500
-          description: The name of the payee.
+          description: 'The name of the payee.  It must not match another payee''s
+            name, ignoring case, or start with "Transfer : ", "Starting Balance",
+            "Manual Balance Adjustment" or "Reconciliation Balance Adjustment".'
     PatchPayeeWrapper:
       required:
         - payee
@@ -3203,7 +3284,25 @@ components:
           type: string
           nullable: false
           maxLength: 500
-          description: The name of the payee.
+          description: 'The name of the payee.  It must not match another payee''s
+            name, ignoring case, or start with "Transfer : ", "Starting Balance",
+            "Manual Balance Adjustment" or "Reconciliation Balance Adjustment".
+            Transfer payees cannot be renamed.'
+        hidden:
+          type: boolean
+          description: Whether or not the payee is hidden.  Transfer payees cannot be
+            hidden.
+        categorization:
+          $ref: "#/components/schemas/PayeeCategorization"
+        default_category_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: The category to always use.  Only used when categorization is
+            "fixed", and required then unless the payee already has one.  It must
+            be Ready to Assign or a visible category that is not a credit card
+            payment category.
     PostCategoryGroupWrapper:
       required:
         - category_group
