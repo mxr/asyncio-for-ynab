@@ -45,8 +45,9 @@ def _iter_generated_classes(
         if not module_info.name.startswith("_"):
             module_ = importlib.import_module(f"{module.__name__}.{module_info.name}")
             for _, obj in inspect.getmembers(module_, inspect.isclass):
-                t = cast("type[T]", obj)
-                if t.__module__ == module_.__name__ and matcher(t):
+                if obj.__module__ == module_.__name__ and matcher(
+                    t := cast("type[T]", obj)
+                ):
                     classes.append(t)
 
     return sorted(classes, key=lambda cls: cls.__name__)
