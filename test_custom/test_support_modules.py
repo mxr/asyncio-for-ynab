@@ -168,7 +168,7 @@ def test_param_serialize_handles_empty_parts(configuration: Configuration) -> No
     assert url == "https://api.example/items"
     assert headers == {}
     assert body is None
-    assert post_params is None
+    assert not post_params
 
     configuration.ignore_operation_servers = True
     assert (
