@@ -37,7 +37,7 @@ jobs:
       env:
         VERSION: ${{ steps.version.outputs.version }}
       run: |
-        exists=$(git tag -l "v$VERSION" | grep -q . && echo true || echo false)
+        exists=$([ -n "$(git tag -l "v$VERSION")" ] && echo true || echo false)
         echo "exists=$exists" >> "$GITHUB_OUTPUT"
 
   release:
