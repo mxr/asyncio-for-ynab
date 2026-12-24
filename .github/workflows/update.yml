@@ -119,3 +119,4 @@ jobs:
         else
           gh pr create --head update-ynab-spec --title "$SPEC_TITLE" --body ''
         fi
+        gh pr merge update-ynab-spec --auto --squash
