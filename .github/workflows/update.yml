@@ -10,6 +10,7 @@ permissions: {}
 jobs:
   update:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -71,6 +72,7 @@ jobs:
 
     - name: Determine title
       if: env.SPEC_CHANGED == 'true'
+      shell: bash
       run: |
         base_title="Update YNAB API spec to v$SPEC_VERSION"
         pattern="^${base_title}( \(revision [0-9]+\))?"
