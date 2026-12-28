@@ -71,9 +71,9 @@ tox -e py
 ## Versioning
 
 Package versions mirror the YNAB API spec version. For example, spec `1.83.0` is published as
-`asyncio-for-ynab==1.83.0`. Bumping the OpenAPI generator doesn't bump the version.
-That means this package doesn't follow semver. Review the diffs for each release and test
-thoroughly before upgrading.
+`asyncio-for-ynab==1.83.0`. Bumping the OpenAPI generator version doesn't bump the package 
+version. That means this package doesn't follow semver. Review the diffs for each release and
+test thoroughly before upgrading.
 
 Sometimes YNAB updates the spec without raising the version (for example, documentation updates). Releases are not
 created in this case. Install from `main` to pull in these changes.
