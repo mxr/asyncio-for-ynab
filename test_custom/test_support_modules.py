@@ -1138,20 +1138,23 @@ def test_rest_client_ssl_configuration(create_default_context: Mock) -> None:
 
 
 @pytest.mark.parametrize(
-    ("verify_ssl", "assert_hostname", "expected"),
+    ("verify_ssl", "assert_hostname", "verify_mode", "expected"),
     [
-        pytest.param(True, None, True, id="default"),
-        pytest.param(True, True, True, id="enabled"),
-        pytest.param(True, False, False, id="disabled"),
-        pytest.param(False, True, False, id="ignored-without-verify-ssl"),
+        pytest.param(True, None, rest.ssl.CERT_REQUIRED, True, id="default"),
+        pytest.param(True, True, rest.ssl.CERT_REQUIRED, True, id="enabled"),
+        pytest.param(True, False, rest.ssl.CERT_REQUIRED, False, id="disabled"),
+        pytest.param(
+            False, True, rest.ssl.CERT_NONE, False, id="ignored-without-verify-ssl"
+        ),
     ],
 )
 def test_rest_client_assert_hostname(
-    verify_ssl: bool, assert_hostname: bool | None, expected: bool
+    verify_ssl: bool,
+    assert_hostname: bool | None,
+    verify_mode: rest.ssl.VerifyMode,
+    expected: bool,
 ) -> None:
     config = Configuration(verify_ssl=verify_ssl, assert_hostname=assert_hostname)
     client = rest.RESTClientObject(config)
     assert client.ssl_context.check_hostname is expected
-    assert client.ssl_context.verify_mode == (
-        rest.ssl.CERT_REQUIRED if verify_ssl else rest.ssl.CERT_NONE
-    )
+    assert client.ssl_context.verify_mode == verify_mode
