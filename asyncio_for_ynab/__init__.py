@@ -37,6 +37,13 @@ __all__ = [
     "ApiKeyError",
     "ApiAttributeError",
     "ApiException",
+    "BadRequestException",
+    "NotFoundException",
+    "UnauthorizedException",
+    "ForbiddenException",
+    "ServiceException",
+    "ConflictException",
+    "UnprocessableEntityException",
     "Account",
     "AccountBase",
     "AccountResponse",
@@ -184,6 +191,13 @@ from asyncio_for_ynab.exceptions import ApiValueError as ApiValueError
 from asyncio_for_ynab.exceptions import ApiKeyError as ApiKeyError
 from asyncio_for_ynab.exceptions import ApiAttributeError as ApiAttributeError
 from asyncio_for_ynab.exceptions import ApiException as ApiException
+from asyncio_for_ynab.exceptions import BadRequestException as BadRequestException
+from asyncio_for_ynab.exceptions import NotFoundException as NotFoundException
+from asyncio_for_ynab.exceptions import UnauthorizedException as UnauthorizedException
+from asyncio_for_ynab.exceptions import ForbiddenException as ForbiddenException
+from asyncio_for_ynab.exceptions import ServiceException as ServiceException
+from asyncio_for_ynab.exceptions import ConflictException as ConflictException
+from asyncio_for_ynab.exceptions import UnprocessableEntityException as UnprocessableEntityException
 
 # import models into sdk package
 from asyncio_for_ynab.models.account import Account as Account
