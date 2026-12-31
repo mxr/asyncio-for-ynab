@@ -37,22 +37,6 @@ class GeneratedApiClass(Protocol):
 T = TypeVar("T")
 
 
-def _iter_generated_classes(
-    module: types.ModuleType, matcher: Callable[[type[T]], bool]
-) -> list[type[T]]:
-    classes: list[type[T]] = []
-    for module_info in pkgutil.iter_modules(module.__path__):
-        if not module_info.name.startswith("_"):
-            module_ = importlib.import_module(f"{module.__name__}.{module_info.name}")
-            for _, obj in inspect.getmembers(module_, inspect.isclass):
-                if obj.__module__ == module_.__name__ and matcher(
-                    t := cast("type[T]", obj)
-                ):
-                    classes.append(t)
-
-    return sorted(classes, key=lambda cls: cls.__name__)
-
-
 def iter_model_classes() -> list[type[BaseModel]]:
     return _iter_generated_classes(
         asyncio_for_ynab.models, lambda obj: issubclass(obj, BaseModel)
@@ -71,16 +55,20 @@ def iter_api_classes() -> list[type[GeneratedApiClass]]:
     )
 
 
-def _unwrap_annotation(annotation: Any) -> Any:
-    origin = get_origin(annotation)
-    if origin is Annotated:
-        return _unwrap_annotation(get_args(annotation)[0])
-    if origin in (Union, types.UnionType):
-        for arg in get_args(annotation):
-            if arg is not type(None):
-                return _unwrap_annotation(arg)
-        return None
-    return annotation
+def _iter_generated_classes(
+    module: types.ModuleType, matcher: Callable[[type[T]], bool]
+) -> list[type[T]]:
+    classes: list[type[T]] = []
+    for module_info in pkgutil.iter_modules(module.__path__):
+        if not module_info.name.startswith("_"):
+            module_ = importlib.import_module(f"{module.__name__}.{module_info.name}")
+            for _, obj in inspect.getmembers(module_, inspect.isclass):
+                if obj.__module__ == module_.__name__ and matcher(
+                    t := cast("type[T]", obj)
+                ):
+                    classes.append(t)
+
+    return sorted(classes, key=lambda cls: cls.__name__)
 
 
 def allows_none(annotation: Any) -> bool:
@@ -90,6 +78,45 @@ def allows_none(annotation: Any) -> bool:
     if origin in (Union, types.UnionType):
         return type(None) in get_args(annotation)
     return False
+
+
+def value_for_field(name: str, annotation: Any) -> Any:
+    unwrapped = _unwrap_annotation(annotation)
+    if inspect.isclass(unwrapped) and issubclass(unwrapped, enum.Enum):
+        return value_for_annotation(annotation)
+    if name == "goal_type":
+        return "TB"
+    if name == "debt_transaction_type":
+        return "payment"
+    if name == "frequency":
+        return "never"
+    if name == "goal_frequency":
+        return "monthly"
+    if name == "type":
+        return "transaction"
+    return value_for_annotation(annotation)
+
+
+def value_for_parameter(name: str, annotation: Any) -> Any:
+    if name.endswith("_id") or name in {
+        "id",
+        "plan_id",
+        "budget_id",
+        "account_id",
+        "category_id",
+        "payee_id",
+        "transaction_id",
+    }:
+        return TEST_UUID
+    if name == "month":
+        return "2024-01-01"
+    if name == "since_date":
+        return dt.date(2024, 1, 2)
+    if name == "type":
+        return "uncategorized"
+    if name == "last_knowledge_of_server":
+        return 1
+    return value_for_annotation(annotation)
 
 
 def value_for_annotation(annotation: Any) -> Any:
@@ -133,21 +160,16 @@ def value_for_annotation(annotation: Any) -> Any:
     return "value"
 
 
-def value_for_field(name: str, annotation: Any) -> Any:
-    unwrapped = _unwrap_annotation(annotation)
-    if inspect.isclass(unwrapped) and issubclass(unwrapped, enum.Enum):
-        return value_for_annotation(annotation)
-    if name == "goal_type":
-        return "TB"
-    if name == "debt_transaction_type":
-        return "payment"
-    if name == "frequency":
-        return "never"
-    if name == "goal_frequency":
-        return "monthly"
-    if name == "type":
-        return "transaction"
-    return value_for_annotation(annotation)
+def _unwrap_annotation(annotation: Any) -> Any:
+    origin = get_origin(annotation)
+    if origin is Annotated:
+        return _unwrap_annotation(get_args(annotation)[0])
+    if origin in (Union, types.UnionType):
+        for arg in get_args(annotation):
+            if arg is not type(None):
+                return _unwrap_annotation(arg)
+        return None
+    return annotation
 
 
 def model_payload(model_class: type[BaseModel]) -> dict[str, Any]:
@@ -155,25 +177,3 @@ def model_payload(model_class: type[BaseModel]) -> dict[str, Any]:
         field.alias or name: value_for_field(name, field.annotation)
         for name, field in model_class.model_fields.items()
     }
-
-
-def value_for_parameter(name: str, annotation: Any) -> Any:
-    if name.endswith("_id") or name in {
-        "id",
-        "plan_id",
-        "budget_id",
-        "account_id",
-        "category_id",
-        "payee_id",
-        "transaction_id",
-    }:
-        return TEST_UUID
-    if name == "month":
-        return "2024-01-01"
-    if name == "since_date":
-        return dt.date(2024, 1, 2)
-    if name == "type":
-        return "uncategorized"
-    if name == "last_knowledge_of_server":
-        return 1
-    return value_for_annotation(annotation)
