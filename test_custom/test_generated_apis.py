@@ -40,17 +40,9 @@ class FakeApiClient:
         self.configuration = SimpleNamespace(date_format="%Y-%m-%d")
         self.default_content_type = default_content_type
 
-    def select_header_accept(self, accepts: list[str]) -> str | None:
-        return (
-            "application/json"
-            if "application/json" in accepts
-            else accepts[0]
-            if accepts
-            else None
-        )
-
-    def select_header_content_type(self, content_types: list[str]) -> str | None:
-        return self.default_content_type if content_types else None
+    async def call_api(self, *args: Any, **kwargs: Any) -> FakeResponse:
+        self.calls.append({"call_api": args, **kwargs})
+        return FakeResponse()
 
     def param_serialize(
         self, **kwargs: Any
@@ -64,10 +56,6 @@ class FakeApiClient:
             kwargs["post_params"],
         )
 
-    async def call_api(self, *args: Any, **kwargs: Any) -> FakeResponse:
-        self.calls.append({"call_api": args, **kwargs})
-        return FakeResponse()
-
     def response_deserialize(
         self, response_data: FakeResponse, response_types_map: dict[str, str | None]
     ) -> ApiResponse[Any]:
@@ -79,41 +67,17 @@ class FakeApiClient:
             raw_data=response_data.data,
         )
 
+    def select_header_accept(self, accepts: list[str]) -> str | None:
+        return (
+            "application/json"
+            if "application/json" in accepts
+            else accepts[0]
+            if accepts
+            else None
+        )
 
-def _method_arguments(
-    method: Callable[..., object],
-    *,
-    include_optional: bool = True,
-    include_private: bool = False,
-) -> dict[str, object]:
-    signature = inspect.signature(method)
-    arguments: dict[str, object] = {}
-    for name, parameter in signature.parameters.items():
-        if not include_private and name.startswith("_"):
-            continue
-        if name == "_content_type":
-            arguments[name] = "application/json"
-        elif name == "_headers":
-            arguments[name] = {"Accept": "application/json"}
-        elif name == "_request_auth":
-            arguments[name] = None
-        elif name == "_host_index":
-            arguments[name] = 0
-        elif name == "_request_timeout":
-            arguments[name] = None
-        elif not name.startswith("_") and (
-            include_optional or parameter.default is inspect.Parameter.empty
-        ):
-            arguments[name] = value_for_parameter(name, parameter.annotation)
-    return arguments
-
-
-def _expect_deprecation(
-    method_name: str,
-) -> contextlib.AbstractContextManager[object]:
-    if method_name.startswith("import_transactions"):
-        return pytest.deprecated_call(match="transactions/import is deprecated")
-    return contextlib.nullcontext()
+    def select_header_content_type(self, content_types: list[str]) -> str | None:
+        return self.default_content_type if content_types else None
 
 
 @pytest.mark.asyncio
@@ -168,6 +132,14 @@ async def test_generated_api_methods_serialize_and_call(
                 serializer(**arguments)
 
 
+def _expect_deprecation(
+    method_name: str,
+) -> contextlib.AbstractContextManager[object]:
+    if method_name.startswith("import_transactions"):
+        return pytest.deprecated_call(match="transactions/import is deprecated")
+    return contextlib.nullcontext()
+
+
 @pytest.mark.parametrize("api_class", iter_api_classes(), ids=lambda cls: cls.__name__)
 def test_generated_api_serializers_handle_absent_default_content_type(
     api_class: type[GeneratedApiClass], subtests: pytest.Subtests
@@ -206,3 +178,31 @@ def test_generated_api_serializers_handle_absent_params(
                 if not name.startswith("_"):
                     arguments[name] = None
             serializer(**arguments)
+
+
+def _method_arguments(
+    method: Callable[..., object],
+    *,
+    include_optional: bool = True,
+    include_private: bool = False,
+) -> dict[str, object]:
+    signature = inspect.signature(method)
+    arguments: dict[str, object] = {}
+    for name, parameter in signature.parameters.items():
+        if not include_private and name.startswith("_"):
+            continue
+        if name == "_content_type":
+            arguments[name] = "application/json"
+        elif name == "_headers":
+            arguments[name] = {"Accept": "application/json"}
+        elif name == "_request_auth":
+            arguments[name] = None
+        elif name == "_host_index":
+            arguments[name] = 0
+        elif name == "_request_timeout":
+            arguments[name] = None
+        elif not name.startswith("_") and (
+            include_optional or parameter.default is inspect.Parameter.empty
+        ):
+            arguments[name] = value_for_parameter(name, parameter.annotation)
+    return arguments

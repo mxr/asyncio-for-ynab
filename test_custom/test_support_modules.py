@@ -68,18 +68,6 @@ def api_client(configuration: Configuration) -> ApiClient:
     )
 
 
-def http_response(
-    status: int = 200, content: bytes = b"{}", headers: dict[str, str] | None = None
-) -> rest.RESTResponse:
-    response = httpx.Response(
-        status,
-        content=content,
-        headers=headers or {"content-type": "application/json"},
-        request=httpx.Request("GET", "https://api.example"),
-    )
-    return rest.RESTResponse(response)
-
-
 @pytest.mark.asyncio
 async def test_api_client_defaults_headers_and_context_manager(
     configuration: Configuration,
@@ -489,61 +477,6 @@ async def test_response_deserialize_requires_read(api_client: ApiClient) -> None
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("response", "response_types_map", "expected_data"),
-    [
-        pytest.param(
-            http_response(content=b"raw"), {"200": "bytes"}, b"raw", id="bytes"
-        ),
-        pytest.param(
-            http_response(content=b'{"data": {"foo": "bar"}}'),
-            {"2XX": "object"},
-            {"data": {"foo": "bar"}},
-            id="status-class-fallback",
-        ),
-        pytest.param(
-            http_response(
-                content=b"value", headers={"content-type": "text/plain; charset=utf-8"}
-            ),
-            {"200": "str"},
-            "value",
-            id="text-plain",
-        ),
-        pytest.param(http_response(content=b"value"), {}, None, id="no-matching-type"),
-        pytest.param(
-            rest.RESTResponse(
-                httpx.Response(
-                    200,
-                    content=b'"value"',
-                    request=httpx.Request("GET", "https://api.example"),
-                )
-            ),
-            {"200": "str"},
-            "value",
-            id="missing-content-type-header",
-        ),
-        pytest.param(
-            http_response(content=b'{"data": {"foo": "bar"}}'),
-            {"default": "object"},
-            {"data": {"foo": "bar"}},
-            id="default-fallback",
-        ),
-    ],
-)
-async def test_response_deserialize_success_variants(
-    api_client: ApiClient,
-    response: rest.RESTResponse,
-    response_types_map: dict[str, str],
-    expected_data: object,
-) -> None:
-    await response.read()
-    assert (
-        api_client.response_deserialize(response, response_types_map).data
-        == expected_data
-    )
-
-
-@pytest.mark.asyncio
 async def test_response_deserialize_file_and_error(api_client: ApiClient) -> None:
     file_response = http_response(
         content=b"file",
@@ -913,6 +846,73 @@ async def test_rest_response_reads_once() -> None:
     assert response.headers["x-test"] == "yes"
     assert response.getheaders()["x-test"] == "yes"
     assert response.getheader("missing", "default") == "default"
+
+
+def http_response(
+    status: int = 200, content: bytes = b"{}", headers: dict[str, str] | None = None
+) -> rest.RESTResponse:
+    response = httpx.Response(
+        status,
+        content=content,
+        headers=headers or {"content-type": "application/json"},
+        request=httpx.Request("GET", "https://api.example"),
+    )
+    return rest.RESTResponse(response)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("response", "response_types_map", "expected_data"),
+    [
+        pytest.param(
+            http_response(content=b"raw"), {"200": "bytes"}, b"raw", id="bytes"
+        ),
+        pytest.param(
+            http_response(content=b'{"data": {"foo": "bar"}}'),
+            {"2XX": "object"},
+            {"data": {"foo": "bar"}},
+            id="status-class-fallback",
+        ),
+        pytest.param(
+            http_response(
+                content=b"value", headers={"content-type": "text/plain; charset=utf-8"}
+            ),
+            {"200": "str"},
+            "value",
+            id="text-plain",
+        ),
+        pytest.param(http_response(content=b"value"), {}, None, id="no-matching-type"),
+        pytest.param(
+            rest.RESTResponse(
+                httpx.Response(
+                    200,
+                    content=b'"value"',
+                    request=httpx.Request("GET", "https://api.example"),
+                )
+            ),
+            {"200": "str"},
+            "value",
+            id="missing-content-type-header",
+        ),
+        pytest.param(
+            http_response(content=b'{"data": {"foo": "bar"}}'),
+            {"default": "object"},
+            {"data": {"foo": "bar"}},
+            id="default-fallback",
+        ),
+    ],
+)
+async def test_response_deserialize_success_variants(
+    api_client: ApiClient,
+    response: rest.RESTResponse,
+    response_types_map: dict[str, str],
+    expected_data: object,
+) -> None:
+    await response.read()
+    assert (
+        api_client.response_deserialize(response, response_types_map).data
+        == expected_data
+    )
 
 
 @pytest.mark.asyncio
