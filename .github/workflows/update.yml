@@ -21,13 +21,6 @@ jobs:
 
     - name: Download upstream spec
       id: download
-      env:
-        # Pin of api.ynab.com's SubjectPublicKeyInfo, generated via:
-        #   openssl s_client -connect api.ynab.com:443 </dev/null 2>/dev/null |
-        #   openssl x509 -pubkey -noout |
-        #   openssl pkey -pubin -outform der |
-        #   openssl dgst -sha256 -binary | base64
-        YNAB_API_PUBKEY_PIN: ${{ vars.YNAB_API_PUBKEY_PIN }}
       run: |
         tmp="$(mktemp)"
         trap 'rm -f "$tmp"' EXIT
@@ -36,7 +29,6 @@ jobs:
           --fail \
           --location \
           --noproxy '*' \
-          --pinnedpubkey sha256//"$YNAB_API_PUBKEY_PIN" \
           --show-error \
           --silent \
           --tlsv1.2 \
