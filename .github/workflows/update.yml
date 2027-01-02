@@ -28,10 +28,11 @@ jobs:
         curl \
           --fail \
           --location \
-          --noproxy '*' \
+          --max-time 60 \
+          --proto '=https' \
+          --retry 3 \
           --show-error \
           --silent \
-          --tlsv1.2 \
           "https://api.ynab.com/papi/open_api_spec.yaml" \
           --output "$tmp"
 
